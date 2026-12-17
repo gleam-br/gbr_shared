@@ -88,3 +88,31 @@ pub fn none_and_batch_compose_effects_test() {
     Error(e) -> e |> should.equal("err_item")
   }
 }
+
+pub fn from_helpers_and_unbox_compose_effects_test() {
+  let fx_ok = {
+    use a <- effect.from(10)
+    use b <- effect.from_result(Ok(a + 5))
+    use c <- effect.from_option(Some(b * 2), "none")
+    effect.continue(c)
+  }
+  effect.perform(fx_ok, fn(res) { res |> should.equal(Ok(30)) })
+
+  let fx_mapped = {
+    use _ <- effect.from_result_map_error(Error(404), fn(n) {
+      "code:"
+      <> case n {
+        404 -> "not_found"
+        _ -> "other"
+      }
+    })
+    effect.continue(Nil)
+  }
+  effect.perform(fx_mapped, fn(res) {
+    res |> should.equal(Error("code:not_found"))
+  })
+
+  let sync_box = fn(val, cb) { cb(val) }
+  let fx_unbox = effect.unbox("boxed", sync_box)
+  effect.perform(fx_unbox, fn(res) { res |> should.equal(Ok("boxed")) })
+}

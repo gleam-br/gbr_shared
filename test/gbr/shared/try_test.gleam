@@ -32,7 +32,6 @@ pub fn try_new_test() {
   let four = error_int() |> Error()
   let five = error_float() |> Error()
   let six = error_bool() |> Error()
-  let seven = error_model() |> Error()
 
   one
   |> try.new()
@@ -63,19 +62,23 @@ pub fn try_new_test() {
   |> try.new()
   |> should.be_error()
   |> should.equal(try.Try(error_bool(), []))
+}
+
+pub fn try_new_model_error_test() {
+  let seven = error_model() |> Error()
 
   seven
   |> try.new()
   |> should.be_error()
   |> should.equal(try.Try(error_model(), []))
 
-  let seven =
+  let inner =
     seven
     |> try.new()
     |> result.map_error(fn(e) { e.error })
     |> should.be_error()
 
-  assert error_model() == seven
+  assert error_model() == inner
 }
 
 pub fn try_unwrap_test() {

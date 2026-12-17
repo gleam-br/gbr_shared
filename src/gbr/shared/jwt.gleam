@@ -22,7 +22,8 @@ pub opaque type Jwt {
   )
 }
 
-/// Errors that can occur when attempting to decode a JWT from a String or read from a successfully decoded JWT string.
+/// Errors that can occur when decoding a JWT from a String
+/// or reading claims from a decoded JWT.
 ///
 pub type JwtDecodeError {
   TokenEmpty
@@ -130,55 +131,47 @@ pub fn error(err: JwtDecodeError) {
 // PRIVATE
 //
 
+fn decode_json_segment(
+  encoded: String,
+  on_error: JwtDecodeError,
+) -> Result(Dict(String, Dynamic), JwtDecodeError) {
+  use raw <- result.try(
+    encoded
+    |> bit_array.base64_url_decode()
+    |> result.try(bit_array.to_string)
+    |> result.replace_error(on_error),
+  )
+
+  raw
+  |> json.parse(decode.dict(decode.string, decode.dynamic))
+  |> result.replace_error(on_error)
+}
+
 fn parts(
   jwt_string: String,
 ) -> Result(
   #(Dict(String, Dynamic), Dict(String, Dynamic), Option(String)),
   JwtDecodeError,
 ) {
-  let parts = string.split(jwt_string, ".")
+  let segments = string.split(jwt_string, ".")
 
   use encoded_header <- result.try(
-    list.first(parts)
+    list.first(segments)
     |> result.replace_error(HeaderEmpty),
   )
+  use header <- result.try(decode_json_segment(encoded_header, HeaderInvalid))
 
-  let parts = list.drop(parts, 1)
-
-  use header_string <- result.try(
-    encoded_header
-    |> bit_array.base64_url_decode()
-    |> result.try(bit_array.to_string)
-    |> result.replace_error(HeaderInvalid),
-  )
-
-  use header <- result.try(
-    header_string
-    |> json.parse(decode.dict(decode.string, decode.dynamic))
-    |> result.replace_error(HeaderInvalid),
-  )
-
+  let rest = list.drop(segments, 1)
   use encoded_payload <- result.try(
-    list.first(parts)
+    list.first(rest)
     |> result.replace_error(PayloadEmpty),
   )
-
-  let parts = list.drop(parts, 1)
-
-  use payload_string <- result.try(
-    encoded_payload
-    |> bit_array.base64_url_decode()
-    |> result.try(bit_array.to_string)
-    |> result.replace_error(PayloadInvalid),
-  )
-
-  use payload <- result.map(
-    json.parse(payload_string, decode.dict(decode.string, decode.dynamic))
-    |> result.replace_error(PayloadInvalid),
-  )
+  let payload_res = decode_json_segment(encoded_payload, PayloadInvalid)
+  use payload <- result.map(payload_res)
 
   let signature =
-    parts
+    rest
+    |> list.drop(1)
     |> list.first()
     |> option.from_result()
 

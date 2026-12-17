@@ -18,6 +18,8 @@ import gleam/list
 import gleam/option.{type Option, None}
 import gleam/string
 
+import gbr/shared/utils
+
 /// Logger data
 pub opaque type Logger {
   Logger(
@@ -123,7 +125,7 @@ pub fn with_println(logger, println) {
 pub fn decoder(println) {
   use level <- decode.field(encoder_key_level, level_decoder())
   use disabled <- decode.optional_field("disabled", False, decode.bool)
-  use prefix <- decode.optional_field("prefix", "", decode.string)
+  use prefix <- utils.default_field("prefix", decode.string, "")
 
   new(level, println)
   |> with_prefix(prefix)
