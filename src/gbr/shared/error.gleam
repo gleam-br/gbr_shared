@@ -7,30 +7,35 @@ import gleam/json
 import gleam/list
 import gleam/string
 
-import gbr/shared/utils as u
+import gbr/shared/utils
+
+/// Any error generic type
+/// - code: Indentification int.
+/// - message: Message error.
+/// - data: Any data error.
+pub opaque type AnyError {
+  AnyError(code: Int, message: String, data: utils.Any)
+}
 
 /// Any error to json.
-///
 /// - err: Any generic error.
-///
-pub fn to_json(err: u.AnyError) -> json.Json {
-  let u.AnyError(code:, message:, data:) = err
+pub fn to_json(err: AnyError) -> json.Json {
+  let AnyError(code:, message:, data:) = err
 
   json.object([
     #("code", json.int(code)),
     #("message", json.string(message)),
-    #("data", u.any_to_json(data)),
+    #("data", utils.any_to_json(data)),
   ])
 }
 
 /// Any error decoder.
-///
-pub fn decoder() -> decode.Decoder(u.AnyError) {
+pub fn decoder() -> decode.Decoder(AnyError) {
   use code <- decode.field("code", decode.int)
   use message <- decode.field("message", decode.string)
-  use data <- decode.optional_field("data", u.Null, u.any_decoder())
+  use data <- decode.optional_field("data", utils.Null, utils.any_decoder())
 
-  u.AnyError(code:, message:, data:)
+  AnyError(code:, message:, data:)
   |> decode.success()
 }
 
@@ -38,9 +43,8 @@ pub fn decoder() -> decode.Decoder(u.AnyError) {
 ///
 /// - err: Any generic error.
 ///
-pub fn to_string(err: u.AnyError) {
-  to_json(err)
-  |> json.to_string()
+pub fn to_string(err: AnyError) {
+  to_json(err) |> json.to_string()
 }
 
 /// decode.DecodeError type to string

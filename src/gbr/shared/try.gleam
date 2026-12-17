@@ -89,7 +89,10 @@ fn stack_add(error, context) {
   Try(..error, stack: [context, ..error.stack])
 }
 
-pub fn print_line(try: Try(error), like describe: fn(error) -> String) -> String {
+pub fn print_line(
+  try: Try(error),
+  like describe: fn(error) -> String,
+) -> String {
   pretty_print_with_joins(try, " < ", " < ", describe)
 }
 

@@ -1,6 +1,4 @@
-////
 //// Utilities functions
-////
 
 import gleam/bit_array
 import gleam/dict.{type Dict}
@@ -10,39 +8,20 @@ import gleam/json
 import gleam/list
 import gleam/option.{None, Some}
 
-// Alias
-//
+// --- Alias
 
-type AnySchema =
+/// Represent fields of any types
+pub type Field =
   Dict(String, Any)
 
-type AnySchemas =
-  List(AnySchema)
-
 /// The spec and decoder of an tool.
-///
 /// Tools are defined with only a decoder because
 /// implementations of a tool can be sync or async.
-///
-/// See `Effect` for implementing tool handling.
-///
 pub type Tool(t, in, out) {
   Tool(spec: Spec(in, out), decoder: decode.Decoder(t))
 }
 
-/// Effect to call one generic tool
-///
-pub type Effect(return, tool, prompt) {
-  // Need more information
-  GetPrompt(prompt: prompt, resume: fn(AnySchemas) -> return)
-  // call generic tool
-  CallTool(tool: tool, resume: fn(Result(AnySchemas, String)) -> return)
-  // done call generic tool
-  Done(message: return)
-}
-
 /// The specification for a generic tool.
-///
 /// - name: Tool name (unique).
 /// - title: Tool title.
 /// - description: Tool description.
@@ -50,24 +29,15 @@ pub type Effect(return, tool, prompt) {
 /// - output: Output response data tool.
 ///
 /// Generic types:
-///
 /// - in: Inbound data generic type
 /// - out: Outbound data generic type
-///
 pub type Spec(in, out) {
   Spec(name: String, title: String, description: String, input: in, output: out)
 }
 
-/// Uses in definitions
-///
-pub type Never {
-  Never(Never)
-}
-
 /// Generic any wrapper to native type
-///
 pub type Any {
-  Object(Fields)
+  Object(Field)
   Array(List(Any))
   Boolean(Bool)
   Integer(Int)
@@ -77,24 +47,13 @@ pub type Any {
   Null
 }
 
-/// Any error generic type
-///
-/// - code: Indentification int.
-/// - message: Message error.
-/// - data: Any data error.
-///
-pub type AnyError {
-  AnyError(code: Int, message: String, data: Any)
+/// Generic never forever
+pub type Never {
+  Never(Never)
 }
 
-/// Represent fields of any types
-///
-pub type Fields =
-  Dict(String, Any)
-
 /// Decoder any value
-///
-pub fn any_decoder() {
+pub fn any_decoder() -> decode.Decoder(Any) {
   use <- decode.recursive
   decode.one_of(decode.map(fields_decoder(), Object), [
     decode.list(any_decoder()) |> decode.map(Array),
@@ -111,10 +70,7 @@ pub fn any_decoder() {
 }
 
 /// Any value to json
-///
-/// - any: Any type value
-///
-pub fn any_to_json(any) {
+pub fn any_to_json(any: Any) -> json.Json {
   case any {
     Object(fields) -> fields_to_json(fields)
     Array(list) -> json.array(list, any_to_json)
@@ -131,9 +87,6 @@ pub fn any_to_json(any) {
 }
 
 /// Any value to dynamic
-///
-/// - any: Any type value
-///
 pub fn any_to_dynamic(any: Any) -> dynamic.Dynamic {
   case any {
     Object(fields) -> fields_to_dynamic(fields)
@@ -148,10 +101,7 @@ pub fn any_to_dynamic(any: Any) -> dynamic.Dynamic {
 }
 
 /// Convert list of tuple key and value json to object of any.
-///
-/// - entries: list of tuple #(String, json.Json)
-///
-pub fn object(entries: List(#(String, json.Json))) {
+pub fn object(entries: List(#(String, json.Json))) -> json.Json {
   list.filter(entries, fn(entry) {
     let #(_, v) = entry
     v != json.null()
@@ -160,43 +110,34 @@ pub fn object(entries: List(#(String, json.Json))) {
 }
 
 /// Json dictionary
-///
 /// - dict: Dict type
 /// - values: Function convert key to value json
-///
-pub fn dict(dict, values) {
+pub fn dict(dict: Dict(String, a), values: fn(a) -> json.Json) -> json.Json {
   json.dict(dict, fn(x) { x }, values)
 }
 
 /// Decoder fields of any values
-///
-pub fn fields_decoder() {
+pub fn fields_decoder() -> decode.Decoder(Dict(String, Any)) {
   decode.dict(decode.string, any_decoder())
 }
 
 /// Json to array bits
-///
 /// - json: String json representation
-///
-pub fn json_to_bits(json) {
+pub fn json_to_bits(json: json.Json) -> BitArray {
   json
   |> json.to_string
   |> bit_array.from_string
 }
 
 /// Fields of any values to json
-///
 /// - fields: Fields of any type values
-///
-pub fn fields_to_json(fields) {
+pub fn fields_to_json(fields: Dict(String, Any)) -> json.Json {
   json.dict(fields, fn(x) { x }, any_to_json)
 }
 
 /// Fields of any type values to dynamic
-///
 /// - fields: Fields of any type values
-///
-pub fn fields_to_dynamic(fields) {
+pub fn fields_to_dynamic(fields: Dict(String, Any)) -> dynamic.Dynamic {
   dynamic.properties(
     fields
     |> dict.to_list
@@ -208,28 +149,30 @@ pub fn fields_to_dynamic(fields) {
 }
 
 /// Default field to optional decode field
-///
-/// TODO doc how it works
-///
-pub fn default_field(key, decoder, default, k) {
+pub fn default_field(
+  key: a,
+  decoder: decode.Decoder(b),
+  default: b,
+  next: fn(b) -> decode.Decoder(c),
+) -> decode.Decoder(c) {
   decode.optional_field(
     key,
     default,
     decode.optional(decoder) |> decode.map(option.unwrap(_, or: default)),
-    k,
+    next,
   )
 }
 
 /// Helper to decode optional field
-///
-pub fn optional_field(key, decoder, k) {
-  decode.optional_field(key, None, decode.optional(decoder), k)
+pub fn optional_field(
+  key: a,
+  decoder: decode.Decoder(b),
+  next: fn(option.Option(b)) -> decode.Decoder(c),
+) -> decode.Decoder(c) {
+  decode.optional_field(key, None, decode.optional(decoder), next)
 }
 
 /// Decode field discriminate another inner fields
-///
-/// TODO doc how it works
-///
 pub fn discriminate(
   field: name,
   decoder: decode.Decoder(d),
@@ -250,26 +193,8 @@ pub fn discriminate(
 }
 
 /// Decode to primitive decoder "any" OK
-///
-/// TODO doc how it works
-///
-pub fn any() {
+pub fn any() -> decode.Decoder(dynamic.Dynamic) {
   decode.new_primitive_decoder("any", Ok)
-}
-
-// Experimental
-//
-// - [ ] How send and catch event via effect pattern
-// - [ ] How decode additional with except
-
-/// Decoder additional field
-///
-pub fn decode_additional(_except, _decoder, next) {
-  // use r <- decode.then(decode.dict(decode.string, decoder))
-  // let additional = dict.drop(r, except)
-  // TODO
-  use additional <- decode.then(decode.success(dict.new()))
-  next(additional)
 }
 
 /// Set gleam-br header content to generated resource contents
@@ -277,8 +202,8 @@ pub fn decode_additional(_except, _decoder, next) {
 /// - now: String format iso date time ref. now
 /// - contents: Resource contents generated by gleam-br.
 ///
-pub fn header_code_generated(now, contents) {
-  "// Licensed under the Lucid License (Individual Sovereignty & Non-Aggression)
+pub fn header_code_generated(now: String, contents: String) -> String {
+  "// @generated Licensed under the Lucid License.
 // See LICENSE file in the root of the repository.
 //......................=#%%*:...............................
 //....................:#@%##@@+..............................
