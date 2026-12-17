@@ -1,6 +1,4 @@
-////
 //// Jwt read only functions.
-////
 
 import gleam/bit_array
 import gleam/bool
@@ -13,7 +11,6 @@ import gleam/result
 import gleam/string
 
 /// A decoded JWT that can be read.
-///
 pub opaque type Jwt {
   Jwt(
     raw: String,
@@ -24,7 +21,6 @@ pub opaque type Jwt {
 
 /// Errors that can occur when decoding a JWT from a String
 /// or reading claims from a decoded JWT.
-///
 pub type JwtDecodeError {
   TokenEmpty
   HeaderEmpty
@@ -36,7 +32,6 @@ pub type JwtDecodeError {
 }
 
 /// From string encoded jwt
-///
 pub fn from_string(raw: String) -> Result(Jwt, JwtDecodeError) {
   use <- bool.guard(string.is_empty(raw), Error(TokenEmpty))
 
@@ -46,55 +41,46 @@ pub fn from_string(raw: String) -> Result(Jwt, JwtDecodeError) {
 }
 
 /// To string encoded jwt
-///
 pub fn to_string(in: Jwt) -> String {
   in.raw
 }
 
 /// Retrieve the iss from the JWT's payload.
-///
 pub fn get_issuer(from jwt: Jwt) -> Result(String, JwtDecodeError) {
   get_payload_claim(jwt, "iss", decode.string)
 }
 
 /// Retrieve the sub from the JWT's payload.
-///
 pub fn get_subject(from jwt: Jwt) -> Result(String, JwtDecodeError) {
   get_payload_claim(jwt, "sub", decode.string)
 }
 
 /// Retrieve the aud from the JWT's payload.
-///
 pub fn get_audience(from jwt: Jwt) -> Result(String, JwtDecodeError) {
   get_payload_claim(jwt, "aud", decode.string)
 }
 
 /// Retrieve the jti from the JWT's payload.
-///
 pub fn get_jwt_id(from jwt: Jwt) -> Result(String, JwtDecodeError) {
   get_payload_claim(jwt, "jti", decode.string)
 }
 
 /// Retrieve the iat from the JWT's payload.
-///
 pub fn get_issued_at(from jwt: Jwt) -> Result(Int, JwtDecodeError) {
   get_payload_claim(jwt, "iat", decode.int)
 }
 
 /// Retrieve the nbf from the JWT's payload.
-///
 pub fn get_not_before(from jwt: Jwt) -> Result(Int, JwtDecodeError) {
   get_payload_claim(jwt, "nbf", decode.int)
 }
 
 /// Retrieve the exp from the JWT's payload.
-///
 pub fn get_expiration(from jwt: Jwt) -> Result(Int, JwtDecodeError) {
   get_payload_claim(jwt, "exp", decode.int)
 }
 
 /// Retrieve and decode a claim from a JWT's payload.
-///
 pub fn get_payload_claim(
   from jwt: Jwt,
   claim claim: String,
@@ -110,6 +96,7 @@ pub fn get_payload_claim(
   |> result.map_error(fn(e) { ClaimInvalid(e) })
 }
 
+/// Retrieve error into string format.
 pub fn error(err: JwtDecodeError) {
   case err {
     TokenEmpty -> "Token string is empty or null"
@@ -128,8 +115,7 @@ pub fn error(err: JwtDecodeError) {
   }
 }
 
-// PRIVATE
-//
+// --- Internal
 
 fn decode_json_segment(
   encoded: String,

@@ -1,6 +1,4 @@
-////
 //// Gleam shared file toml parser.
-////
 
 import gleam/dict
 import gleam/result
@@ -12,9 +10,7 @@ pub type Toml =
   dict.Dict(String, tom.Toml)
 
 /// Parse toml file.
-///
 /// - `file` The string/path location of toml file.
-///
 pub fn parse(file: String) -> Result(Toml, String) {
   use parsed <- result.map(
     tom.parse(file)
@@ -25,9 +21,7 @@ pub fn parse(file: String) -> Result(Toml, String) {
 }
 
 /// Get name from toml file.
-///
 /// - `file` The string/path location of toml file.
-///
 pub fn get_string(toml: Toml, key: List(String)) -> Result(String, String) {
   use name <- result.map(
     tom.get_string(toml, key)
@@ -37,8 +31,7 @@ pub fn get_string(toml: Toml, key: List(String)) -> Result(String, String) {
   name
 }
 
-// PRIVATE
-//
+// --- Internal
 
 fn tom_error_get(err: tom.GetError) {
   case err {
