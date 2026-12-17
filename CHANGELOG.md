@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add GEMINI file by @salespaulo
 
 ### Changed
+- Melhorias e inclusao de novos modulos http.gleam e effect.gleam by @salespaulo
+- Update changelog by @github-actions[bot]
 - Upgrade gh action/checkout@6 by @salespaulo
 - Revert "Improve elements to disabled styles and more" by @salespaulo
 - Improve elements to disabled styles and more by @salespaulo
