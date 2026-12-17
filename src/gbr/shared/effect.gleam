@@ -135,6 +135,28 @@ pub fn then(
   ])
 }
 
+/// Executa uma lista de passos em serie, interrompendo no primeiro `throw`.
+pub fn try_each(
+  items: List(a),
+  step: fn(a) -> Effect(b, early),
+) -> Effect(Nil, early) {
+  list.fold(items, continue(Nil), fn(acc, item) {
+    use _ <- then(acc)
+    use _ <- then(step(item))
+    continue(Nil)
+  })
+}
+
+/// Executa efeitos em serie e coleta os resultados na mesma ordem.
+pub fn all(effects: List(Effect(msg, early))) -> Effect(List(msg), early) {
+  list.fold(effects, continue([]), fn(acc, eff) {
+    use rev <- then(acc)
+    use val <- then(eff)
+    continue([val, ..rev])
+  })
+  |> map(list.reverse)
+}
+
 /// Transforma os valores de sucesso de um efeito.
 /// ```gleam
 /// let effect = continue(5)

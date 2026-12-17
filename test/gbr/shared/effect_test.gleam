@@ -116,3 +116,31 @@ pub fn from_helpers_and_unbox_compose_effects_test() {
   let fx_unbox = effect.unbox("boxed", sync_box)
   effect.perform(fx_unbox, fn(res) { res |> should.equal(Ok("boxed")) })
 }
+
+pub fn try_each_runs_in_order_and_short_circuits_test() {
+  let ok_fx = effect.try_each([1, 2, 3], fn(n) { effect.continue(n * 2) })
+  effect.perform(ok_fx, fn(res) { res |> should.equal(Ok(Nil)) })
+
+  let err_fx =
+    effect.try_each([1, 2, 3], fn(n) {
+      case n == 2 {
+        True -> effect.throw("stopped_at_2")
+        False -> effect.continue(n)
+      }
+    })
+  effect.perform(err_fx, fn(res) { res |> should.equal(Error("stopped_at_2")) })
+}
+
+pub fn all_preserves_order_and_propagates_error_test() {
+  let ok_fx =
+    effect.all([effect.continue(1), effect.continue(2), effect.continue(3)])
+  effect.perform(ok_fx, fn(res) { res |> should.equal(Ok([1, 2, 3])) })
+
+  let err_fx =
+    effect.all([
+      effect.continue(1),
+      effect.throw("boom"),
+      effect.continue(3),
+    ])
+  effect.perform(err_fx, fn(res) { res |> should.equal(Error("boom")) })
+}
