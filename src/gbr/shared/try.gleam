@@ -50,7 +50,7 @@ import gleam/string
 
 /// An opaque error container that pairs an underlying `error` value with an
 /// ordered stack of contextual descriptions.
-pub opaque type Try(error) {
+pub type Try(error) {
   Try(error: Wrapper(error), stack: Stack)
 }
 

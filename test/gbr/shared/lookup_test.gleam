@@ -44,10 +44,10 @@ pub fn seq_preserves_order_across_mixed_lookups_test() {
     Lookup("b", fn(_, name) { Done(name) }),
   ]
 
-  resolve(lookup.seq(items), sample_resolver)
+  resolve(lookup.sequence(items), sample_resolver)
   |> should.equal(["zero", "Alpha", "Beta"])
 
-  resolve(lookup.seq([]), sample_resolver)
+  resolve(lookup.sequence([]), sample_resolver)
   |> should.equal([])
 }
 
