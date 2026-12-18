@@ -10,6 +10,7 @@
 ////
 //// https://datatracker.ietf.org/doc/html/rfc3164
 
+import gleam/bool
 import gleam/dynamic
 import gleam/dynamic/decode
 import gleam/io
@@ -122,6 +123,66 @@ pub fn with_println(logger, println) {
   Logger(..logger, println:)
 }
 
+/// Verifica se `level_at` deve ser emitido dado o nivel configurado.
+/// Segue severidade RFC 5424 (Emergency = 0 .. Debug = 7).
+pub fn is_enabled(logger: Logger, level_at: Level) -> Bool {
+  let Logger(level:, ..) = logger
+  level_severity(level_at) <= level_severity(level)
+}
+
+/// Emite uma mensagem no nivel informado se o logger estiver habilitado.
+pub fn log(logger: Logger, level_at: Level, message: String) -> Nil {
+  let Logger(prefix:, disabled:, println:, ..) = logger
+
+  use <- bool.guard(disabled, Nil)
+  use <- bool.guard(!is_enabled(logger, level_at), Nil)
+
+  prefix
+  |> option.map(fn(pfx) { [pfx, message] |> string.join(" ") })
+  |> option.unwrap(message)
+  |> println(level_at)
+}
+
+/// Emite log de nivel `Debug`.
+pub fn emit_debug(logger: Logger, message: String) -> Nil {
+  log(logger, LevelDebug, message)
+}
+
+/// Emite log de nivel `Info`.
+pub fn emit_info(logger: Logger, message: String) -> Nil {
+  log(logger, LevelInfo, message)
+}
+
+/// Emite log de nivel `Notice`.
+pub fn emit_notice(logger: Logger, message: String) -> Nil {
+  log(logger, LevelNotice, message)
+}
+
+/// Emite log de nivel `Warning`.
+pub fn emit_warning(logger: Logger, message: String) -> Nil {
+  log(logger, LevelWarning, message)
+}
+
+/// Emite log de nivel `Error`.
+pub fn emit_error(logger: Logger, message: String) -> Nil {
+  log(logger, LevelError, message)
+}
+
+/// Emite log de nivel `Critical`.
+pub fn emit_critical(logger: Logger, message: String) -> Nil {
+  log(logger, LevelCritical, message)
+}
+
+/// Emite log de nivel `Alert`.
+pub fn emit_alert(logger: Logger, message: String) -> Nil {
+  log(logger, LevelAlert, message)
+}
+
+/// Emite log de nivel `Emergency`.
+pub fn emit_emergency(logger: Logger, message: String) -> Nil {
+  log(logger, LevelEmergency, message)
+}
+
 pub fn decoder(println) {
   use level <- decode.field(encoder_key_level, level_decoder())
   use disabled <- decode.optional_field("disabled", False, decode.bool)
@@ -216,3 +277,16 @@ const encoder_key_level = "level"
 const encoder_key_disabled = "disabled"
 
 const encoder_key_prefix = "prefix"
+
+fn level_severity(level: Level) -> Int {
+  case level {
+    LevelEmergency -> 0
+    LevelAlert -> 1
+    LevelCritical -> 2
+    LevelError -> 3
+    LevelWarning -> 4
+    LevelNotice -> 5
+    LevelInfo -> 6
+    LevelDebug -> 7
+  }
+}
