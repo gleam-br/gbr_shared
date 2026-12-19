@@ -70,7 +70,7 @@ pub fn error() {
 }
 
 /// Level crítical.
-pub fn crítical() {
+pub fn critical() {
   LevelCritical
 }
 
@@ -169,7 +169,7 @@ pub fn emit_error(logger: Logger, message: String) -> Nil {
 }
 
 /// Emite log de nivel `Critical`.
-pub fn emit_crítical(logger: Logger, message: String) -> Nil {
+pub fn emit_critical(logger: Logger, message: String) -> Nil {
   log(logger, LevelCritical, message)
 }
 
