@@ -69,8 +69,8 @@ pub fn error() {
   LevelError
 }
 
-/// Level critical.
-pub fn critical() {
+/// Level crítical.
+pub fn crítical() {
   LevelCritical
 }
 
@@ -169,7 +169,7 @@ pub fn emit_error(logger: Logger, message: String) -> Nil {
 }
 
 /// Emite log de nivel `Critical`.
-pub fn emit_critical(logger: Logger, message: String) -> Nil {
+pub fn emit_crítical(logger: Logger, message: String) -> Nil {
   log(logger, LevelCritical, message)
 }
 
@@ -247,7 +247,7 @@ pub fn level_from_string(level) {
     "notice" -> Ok(LevelNotice)
     "warning" -> Ok(LevelWarning)
     "error" -> Ok(LevelError)
-    "critical" -> Ok(LevelCritical)
+    "crítical" -> Ok(LevelCritical)
     "alert" -> Ok(LevelAlert)
     "emergency" -> Ok(LevelEmergency)
     _ -> Error(Nil)
@@ -264,7 +264,7 @@ pub fn level_to_string(level) {
     LevelNotice -> "notice"
     LevelWarning -> "warning"
     LevelError -> "error"
-    LevelCritical -> "critical"
+    LevelCritical -> "crítical"
     LevelAlert -> "alert"
     LevelEmergency -> "emergency"
   }
