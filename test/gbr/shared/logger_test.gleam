@@ -15,7 +15,7 @@ pub fn level_string_roundtrip_for_all_rfc5424_levels_test() {
     #(logger.notice(), "notice"),
     #(logger.warning(), "warning"),
     #(logger.error(), "error"),
-    #(logger.crítical(), "crítical"),
+    #(logger.critical(), "critical"),
     #(logger.alert(), "alert"),
     #(logger.emergency(), "emergency"),
   ]
@@ -77,7 +77,7 @@ pub fn logger_builders_update_level_prefix_and_println_test() {
   let noop = fn(_, _) { Nil }
   let updated =
     logger.new(logger.debug(), noop)
-    |> logger.with_level(logger.crítical())
+    |> logger.with_level(logger.critical())
     |> logger.with_prefix("")
     |> logger.with_disabled(False)
     |> logger.with_println(noop)
@@ -99,7 +99,7 @@ pub fn is_enabled_follows_rfc5424_severity_order_test() {
 
   logger.is_enabled(warn_logger, logger.emergency()) |> should.be_true()
   logger.is_enabled(warn_logger, logger.alert()) |> should.be_true()
-  logger.is_enabled(warn_logger, logger.crítical()) |> should.be_true()
+  logger.is_enabled(warn_logger, logger.critical()) |> should.be_true()
   logger.is_enabled(warn_logger, logger.error()) |> should.be_true()
   logger.is_enabled(warn_logger, logger.warning()) |> should.be_true()
   logger.is_enabled(warn_logger, logger.notice()) |> should.be_false()
@@ -133,6 +133,6 @@ pub fn log_respects_disabled_level_and_prefix_test() {
     |> logger.with_disabled(True)
   logger.emit_emergency(suppressed_disabled, "ignored")
   logger.emit_alert(suppressed_disabled, "ignored")
-  logger.emit_crítical(suppressed_disabled, "ignored")
+  logger.emit_critical(suppressed_disabled, "ignored")
   logger.emit_error(suppressed_disabled, "ignored")
 }

@@ -69,7 +69,7 @@ pub fn error() {
   LevelError
 }
 
-/// Level crítical.
+/// Level critical.
 pub fn critical() {
   LevelCritical
 }
@@ -247,7 +247,7 @@ pub fn level_from_string(level) {
     "notice" -> Ok(LevelNotice)
     "warning" -> Ok(LevelWarning)
     "error" -> Ok(LevelError)
-    "crítical" -> Ok(LevelCritical)
+    "critical" -> Ok(LevelCritical)
     "alert" -> Ok(LevelAlert)
     "emergency" -> Ok(LevelEmergency)
     _ -> Error(Nil)
@@ -264,7 +264,7 @@ pub fn level_to_string(level) {
     LevelNotice -> "notice"
     LevelWarning -> "warning"
     LevelError -> "error"
-    LevelCritical -> "crítical"
+    LevelCritical -> "critical"
     LevelAlert -> "alert"
     LevelEmergency -> "emergency"
   }
