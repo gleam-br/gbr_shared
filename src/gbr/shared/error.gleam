@@ -1,6 +1,4 @@
-////
 //// 🚨 Error generic type translate to string
-////
 
 import gleam/dynamic/decode
 import gleam/json

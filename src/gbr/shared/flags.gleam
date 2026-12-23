@@ -1,8 +1,8 @@
 //// GBR Shared Feature Flags — Engine pura alvo-agnostica (JS & Erlang).
-////
 //// Suporta Release, Experiment (A/B FNV-1a), Permission por tenant e Ops,
 //// com precedencia deterministica em 4 camadas e zero FFI.
 
+import gbr/shared/error
 import gleam/bit_array
 import gleam/dict.{type Dict}
 import gleam/dynamic/decode
@@ -10,6 +10,7 @@ import gleam/int
 import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/result
 import gleam/string
 
 const fnv_offset_basis = 2_166_136_261
@@ -20,7 +21,7 @@ const fnv_prime_high = 16_777_216
 
 const fnv_mask_32 = 4_294_967_295
 
-/// Taxonomia canonica de ciclos de vida de feature flags.
+/// Taxonomia de ciclos de vida de feature flags.
 pub type FlagKind {
   ReleaseToggle
   ExperimentToggle
@@ -53,7 +54,7 @@ pub type Context {
   )
 }
 
-/// Regra de avaliacao ordenada para uma definicao de flag.
+/// Regra de avaliacao para uma definicao de flag.
 pub type Rule {
   Always(FlagValue)
   TenantAllow(tenants: List(String), value: FlagValue)
@@ -62,12 +63,12 @@ pub type Rule {
   Multivariate(salt: String, buckets: List(#(String, Int)))
 }
 
-/// Definicao completa de uma flag no catalogo do aplicativo.
+/// Definicao completa de uma flag no catalogo.
 pub type FlagDefinition {
   FlagDefinition(meta: FlagMeta, default: FlagValue, rules: List(Rule))
 }
 
-/// Conjunto imutavel de flags com precedencia em 4 camadas.
+/// Conjunto de flags com precedencia em 4 camadas.
 pub opaque type FlagSet {
   FlagSet(
     definitions: Dict(String, FlagDefinition),
@@ -83,7 +84,7 @@ pub fn empty_context() -> Context {
   Context(subject_id: None, tenant_id: None, attributes: dict.new())
 }
 
-/// Define o identificador de sujeito usado no bucketing A/B deterministico.
+/// Define o identificador de sujeito usado no bucketing A/B.
 pub fn with_subject(ctx: Context, subject_id: String) -> Context {
   Context(..ctx, subject_id: Some(subject_id))
 }
@@ -99,14 +100,15 @@ pub fn with_attribute(ctx: Context, key: String, value: String) -> Context {
 }
 
 /// Constroi um `FlagSet` a partir do catalogo de definicoes.
-pub fn new(defs: List(FlagDefinition)) -> FlagSet {
-  let by_key =
-    list.fold(defs, dict.new(), fn(acc, def) {
-      dict.insert(acc, def.meta.key, def)
-    })
+pub fn new(ordered_defs: List(FlagDefinition)) -> FlagSet {
+  let definitions = {
+    use acc, def <- list.fold(ordered_defs, dict.new())
+    dict.insert(acc, def.meta.key, def)
+  }
+
   FlagSet(
-    definitions: by_key,
-    ordered_defs: defs,
+    definitions:,
+    ordered_defs:,
     env_overrides: dict.new(),
     remote_overrides: dict.new(),
     local_overrides: dict.new(),
@@ -138,20 +140,23 @@ pub fn with_local_overrides(
 }
 
 /// Mescla um objeto JSON plano `{ "chave": true | false | "variante" }`
-/// na camada `remote_overrides`, falhando sem panic em JSON invalido.
 pub fn merge_json(set: FlagSet, raw_json: String) -> Result(FlagSet, String) {
-  let val_decoder =
-    decode.one_of(decode.map(decode.bool, BoolVal), [
-      decode.map(decode.string, VariantVal),
-    ])
-  let dict_decoder = decode.dict(decode.string, val_decoder)
-  case json.parse(from: raw_json, using: dict_decoder) {
-    Ok(parsed) -> {
-      let merged = dict.merge(set.remote_overrides, parsed)
-      Ok(FlagSet(..set, remote_overrides: merged))
-    }
-    Error(_) -> Error("JSON de feature flags invalido.")
-  }
+  let dict_decoder =
+    decode.dict(
+      decode.string,
+      decode.one_of(decode.map(decode.bool, BoolVal), [
+        decode.map(decode.string, VariantVal),
+      ]),
+    )
+
+  use parsed <- result.map(
+    json.parse(from: raw_json, using: dict_decoder)
+    |> result.map_error(error.json_to_string),
+  )
+
+  let remote_overrides = dict.merge(set.remote_overrides, parsed)
+
+  FlagSet(..set, remote_overrides:)
 }
 
 /// Retorna todas as definicoes cadastradas (auditoria contra zombie flags).
@@ -197,9 +202,11 @@ pub fn evaluate_variant(
 pub fn bucket_percent(salt: String, subject: String) -> Int {
   let input = salt <> ":" <> subject
   let bytes = bit_array.from_string(input)
-  let hash = fnv1a_32(bytes, fnv_offset_basis)
-  int.modulo(hash, 100) |> result_or(0)
+
+  fnv1a_32(bytes, fnv_offset_basis) |> int.modulo(100) |> result_or(0)
 }
+
+// --- Internal
 
 fn evaluate_value(
   set: FlagSet,
@@ -340,6 +347,11 @@ fn subject_key(ctx: Context) -> Option(String) {
   }
 }
 
+/// fnv1a_32 é uma função de hash não criptográfica de 32 bits
+/// (variante Fowler–Noll–Vo 1a) que começa no valor base 0x811c9dc5
+/// (2166136261) e, para cada byte da entrada, faz XOR com o hash atual e
+/// multiplica pelo primo 0x01000193 (16777619) com truncamento/mascaramento
+/// em 32 bits.
 fn fnv1a_32(bytes: BitArray, acc: Int) -> Int {
   case bytes {
     <<byte:8, rest:bytes>> -> {
